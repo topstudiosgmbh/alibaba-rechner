@@ -1,0 +1,1238 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Alibaba True-Cost-Rechner · Stephan Wilske</title>
+<meta name="description" content="Berechne in 30 Sekunden den echten Endpreis deines Alibaba-Produkts inklusive Zoll, Einfuhrumsatzsteuer und Fracht. Mit KI-gestützter HS-Code-Erkennung." />
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif&family=JetBrains+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #0a0a0a;
+    --paper: #f5f3ee;
+    --white: #ffffff;
+    --line: #e2ddd3;
+    --mute: #706a60;
+    --accent: #c8381f;
+    --soft-bg: #faf8f3;
+    --success: #2d7a4e;
+    --success-bg: #eef7f1;
+    --success-border: #c5e3cd;
+    --warn-bg: #fcf4e4;
+    --warn-ink: #6b4908;
+    --info-bg: #eef3fa;
+    --info-ink: #234e83;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: 'Inter', -apple-system, sans-serif;
+    background: var(--paper);
+    color: var(--ink);
+    line-height: 1.55;
+    font-size: 16px;
+    -webkit-font-smoothing: antialiased;
+    min-height: 100vh;
+  }
+  .mono { font-family: 'JetBrains Mono', monospace; }
+
+  header {
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 56px 24px 32px;
+    text-align: center;
+  }
+  .eyebrow {
+    display: inline-block;
+    font-size: 11px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--mute);
+    padding: 6px 12px;
+    border: 1px solid var(--line);
+    border-radius: 100px;
+    margin-bottom: 24px;
+  }
+  h1 {
+    font-family: 'Instrument Serif', Georgia, serif;
+    font-weight: 400;
+    font-size: clamp(36px, 5.5vw, 56px);
+    line-height: 1.05;
+    letter-spacing: -0.02em;
+    margin-bottom: 16px;
+  }
+  h1 em { font-style: italic; color: var(--accent); }
+  header p {
+    color: var(--mute);
+    font-size: 16px;
+    max-width: 520px;
+    margin: 0 auto;
+  }
+
+  /* How-it-works mini-explainer */
+  .how-it-works {
+    max-width: 720px;
+    margin: 0 auto 32px;
+    padding: 0 24px;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+  }
+  .how-step {
+    background: var(--white);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 14px 16px;
+    text-align: left;
+  }
+  .how-step-num {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    background: var(--ink);
+    color: var(--paper);
+    border-radius: 50%;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    font-weight: 500;
+    margin-bottom: 8px;
+  }
+  .how-step-title {
+    font-size: 13px;
+    font-weight: 600;
+    margin-bottom: 2px;
+  }
+  .how-step-desc {
+    font-size: 12px;
+    color: var(--mute);
+    line-height: 1.4;
+  }
+
+  main {
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 0 24px 80px;
+  }
+
+  .card {
+    background: var(--white);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 32px;
+    margin-bottom: 24px;
+  }
+
+  .card-title {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--mute);
+    margin-bottom: 24px;
+  }
+  .step-num {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    background: var(--ink);
+    color: var(--paper);
+    border-radius: 50%;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    font-weight: 500;
+  }
+
+  .field { margin-bottom: 20px; }
+  .field:last-child { margin-bottom: 0; }
+  .field label {
+    display: block;
+    font-size: 14px;
+    font-weight: 500;
+    margin-bottom: 8px;
+  }
+  .label-with-tooltip {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .tooltip-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 16px;
+    height: 16px;
+    background: var(--soft-bg);
+    border: 1px solid var(--line);
+    border-radius: 50%;
+    font-size: 10px;
+    font-weight: 600;
+    color: var(--mute);
+    cursor: help;
+    position: relative;
+  }
+  .tooltip-icon::after {
+    content: attr(data-tooltip);
+    position: absolute;
+    bottom: calc(100% + 8px);
+    left: 50%;
+    transform: translateX(-50%);
+    background: var(--ink);
+    color: var(--paper);
+    padding: 8px 12px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 400;
+    white-space: normal;
+    width: 240px;
+    text-align: left;
+    line-height: 1.4;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.15s;
+    z-index: 10;
+  }
+  .tooltip-icon:hover::after { opacity: 1; }
+
+  .field-hint {
+    font-size: 12px;
+    color: var(--mute);
+    margin-top: 6px;
+  }
+  .field-optional {
+    font-size: 11px;
+    font-weight: 400;
+    color: var(--mute);
+    font-style: italic;
+    margin-left: 6px;
+  }
+
+  /* Quick examples */
+  .examples {
+    margin-top: 8px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .example-chip {
+    background: var(--soft-bg);
+    border: 1px solid var(--line);
+    color: var(--ink);
+    padding: 5px 10px;
+    border-radius: 100px;
+    font-size: 12px;
+    cursor: pointer;
+    transition: all 0.15s;
+    font-family: 'Inter', sans-serif;
+    width: auto;
+    margin: 0;
+  }
+  .example-chip:hover {
+    background: var(--ink);
+    color: var(--paper);
+    border-color: var(--ink);
+  }
+
+  input, select {
+    width: 100%;
+    padding: 14px 16px;
+    font-family: 'Inter', sans-serif;
+    font-size: 15px;
+    background: var(--soft-bg);
+    border: 1.5px solid transparent;
+    border-radius: 8px;
+    color: var(--ink);
+    transition: all 0.15s;
+    -webkit-appearance: none;
+  }
+  input:focus, select:focus {
+    outline: none;
+    border-color: var(--ink);
+    background: var(--white);
+  }
+  select {
+    cursor: pointer;
+    background-image: url("data:image/svg+xml,%3Csvg width='12' height='8' viewBox='0 0 12 8' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M1 1.5l5 5 5-5' stroke='%230a0a0a' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 16px center;
+    padding-right: 44px;
+  }
+
+  .row-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+  }
+
+  .input-icon { position: relative; }
+  .input-icon input { padding-left: 36px; }
+  .input-icon::before {
+    content: attr(data-icon);
+    position: absolute;
+    left: 14px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--mute);
+    font-size: 15px;
+    font-weight: 500;
+    z-index: 1;
+  }
+
+  /* Detect Box */
+  .detect-box {
+    margin-top: 10px;
+    padding: 14px 16px;
+    background: var(--soft-bg);
+    border: 1.5px solid var(--line);
+    border-radius: 8px;
+    display: none;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    animation: fadeIn 0.3s ease-out;
+  }
+  .detect-box.active { display: flex; }
+  .detect-box.detected { background: var(--success-bg); border-color: var(--success-border); }
+  .detect-box.unknown { background: var(--warn-bg); border-color: #e8d9b2; }
+  .detect-box.loading { background: var(--soft-bg); border-color: var(--line); }
+  .detect-box.cached { background: var(--info-bg); border-color: #c5d6ea; }
+  .detect-box.error { background: #fde8e4; border-color: #f0c4ba; }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(-4px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .detect-info { flex: 1; min-width: 0; }
+  .detect-label {
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    margin-bottom: 4px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .detect-box.detected .detect-label { color: var(--success); }
+  .detect-box.unknown .detect-label { color: var(--warn-ink); }
+  .detect-box.loading .detect-label { color: var(--mute); }
+  .detect-box.cached .detect-label { color: var(--info-ink); }
+  .detect-box.error .detect-label { color: #b3361f; }
+  .detect-main {
+    font-size: 14px;
+    font-weight: 500;
+    margin-bottom: 2px;
+  }
+  .detect-sub {
+    font-size: 12px;
+    color: var(--mute);
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .detect-change {
+    background: transparent;
+    border: 1px solid var(--line);
+    color: var(--ink);
+    padding: 6px 12px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    white-space: nowrap;
+    width: auto;
+    margin: 0;
+    transition: all 0.15s;
+  }
+  .detect-change:hover { background: var(--ink); color: var(--paper); }
+
+  .spinner {
+    width: 12px;
+    height: 12px;
+    border: 1.5px solid var(--line);
+    border-top-color: var(--mute);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+    display: inline-block;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .manual-category { display: none; margin-top: 10px; }
+  .manual-category.active { display: block; }
+
+  details.advanced {
+    margin-top: 16px;
+    padding: 14px 16px;
+    background: var(--soft-bg);
+    border-radius: 8px;
+    border: 1px solid var(--line);
+  }
+  details.advanced summary {
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--mute);
+    user-select: none;
+    list-style: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  details.advanced summary::after {
+    content: '+';
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 16px;
+    color: var(--mute);
+  }
+  details.advanced[open] summary::after { content: '−'; }
+  details.advanced[open] { padding-bottom: 4px; }
+  details.advanced .advanced-inner {
+    padding-top: 16px;
+    margin-top: 12px;
+    border-top: 1px solid var(--line);
+  }
+
+  button.primary {
+    width: 100%;
+    padding: 16px;
+    background: var(--ink);
+    color: var(--paper);
+    border: none;
+    border-radius: 8px;
+    font-family: 'Inter', sans-serif;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s, transform 0.1s;
+    margin-top: 16px;
+  }
+  button.primary:hover { background: var(--accent); }
+  button.primary:active { transform: scale(0.99); }
+  button.primary:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  .result { display: none; animation: slideIn 0.4s ease-out; }
+  .result.active { display: block; }
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateY(12px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .result-hero {
+    background: var(--ink);
+    color: var(--paper);
+    border-radius: 12px;
+    padding: 36px 32px;
+    margin-bottom: 16px;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
+  .result-hero::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+    background: var(--accent);
+  }
+  .result-product-name {
+    font-size: 13px;
+    color: rgba(245, 243, 238, 0.7);
+    margin-bottom: 8px;
+    font-style: italic;
+  }
+  .result-hero-label {
+    font-size: 11px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: rgba(245, 243, 238, 0.6);
+    margin-bottom: 16px;
+  }
+  .result-hero-price {
+    font-family: 'Instrument Serif', Georgia, serif;
+    font-size: 72px;
+    line-height: 1;
+    color: var(--accent);
+    margin-bottom: 12px;
+    letter-spacing: -0.02em;
+  }
+  .result-hero-sub { font-size: 14px; color: rgba(245, 243, 238, 0.8); }
+  .strike { text-decoration: line-through; opacity: 0.6; }
+  .markup-pill {
+    display: inline-block;
+    background: var(--accent);
+    color: var(--paper);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 6px 14px;
+    border-radius: 100px;
+    margin-top: 16px;
+  }
+
+  .info-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+    margin-bottom: 16px;
+  }
+  .info-box {
+    background: var(--white);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 18px;
+  }
+  .info-box-label {
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--mute);
+    margin-bottom: 8px;
+  }
+  .info-box-value {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 18px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+  .info-box-sub {
+    font-size: 12px;
+    color: var(--mute);
+    margin-top: 4px;
+  }
+
+  .breakdown-card {
+    background: var(--white);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 24px 28px;
+    margin-bottom: 16px;
+  }
+  .breakdown-card h3 {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--mute);
+    margin-bottom: 16px;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+  }
+  table td {
+    padding: 12px 0;
+    border-bottom: 1px solid var(--line);
+  }
+  table td:first-child { color: var(--mute); }
+  table td:last-child {
+    text-align: right;
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 500;
+  }
+  table tr.total td {
+    padding-top: 16px;
+    padding-bottom: 0;
+    font-weight: 700;
+    color: var(--ink);
+    font-size: 15px;
+    border-bottom: none;
+    border-top: 2px solid var(--ink);
+  }
+  table tr.total td:last-child { font-size: 17px; }
+
+  .info-note {
+    background: var(--warn-bg);
+    border-left: 3px solid var(--warn-ink);
+    border-radius: 0 8px 8px 0;
+    padding: 14px 16px;
+    margin-top: 16px;
+    font-size: 13px;
+    color: var(--warn-ink);
+    line-height: 1.55;
+  }
+  .info-note strong { font-weight: 600; }
+
+  .foot {
+    text-align: center;
+    padding: 24px 0;
+    font-size: 12px;
+    color: var(--mute);
+  }
+  .foot a { color: var(--ink); text-decoration: none; border-bottom: 1px solid var(--line); }
+  .foot a:hover { color: var(--accent); border-color: var(--accent); }
+
+  @media (max-width: 600px) {
+    header { padding: 32px 20px 24px; }
+    main { padding: 0 20px 48px; }
+    .how-it-works {
+      grid-template-columns: 1fr;
+      padding: 0 20px;
+    }
+    .card { padding: 24px 20px; }
+    .result-hero { padding: 28px 20px; }
+    .result-hero-price { font-size: 56px; }
+    .info-grid { grid-template-columns: 1fr; }
+    .row-2 { grid-template-columns: 1fr; }
+    .breakdown-card { padding: 20px; }
+    .detect-box { flex-direction: column; align-items: stretch; }
+    .detect-change { width: 100%; }
+    .tooltip-icon::after {
+      width: 200px;
+      left: auto;
+      right: 0;
+      transform: none;
+    }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="eyebrow">KI-gestützt · TARIC EU 2026 · Kostenlos</div>
+  <h1>Was dein Alibaba-Preis <em>wirklich</em> kostet.</h1>
+  <p>Der Alibaba-Preis ist nicht dein Endpreis. Zoll, Einfuhrumsatzsteuer und Fracht kommen drauf — oft +70% und mehr. Hier rechnest du in 30 Sekunden den echten Stückpreis.</p>
+</header>
+
+<div class="how-it-works">
+  <div class="how-step">
+    <div class="how-step-num">1</div>
+    <div class="how-step-title">Produkt eintippen</div>
+    <div class="how-step-desc">Was importierst du? Egal wie genau — die KI versteht's.</div>
+  </div>
+  <div class="how-step">
+    <div class="how-step-num">2</div>
+    <div class="how-step-title">Preis & Menge</div>
+    <div class="how-step-desc">Was kostet ein Stück auf Alibaba? Wieviel willst du bestellen?</div>
+  </div>
+  <div class="how-step">
+    <div class="how-step-num">3</div>
+    <div class="how-step-title">Echten Preis sehen</div>
+    <div class="how-step-desc">HS-Code, Zoll, EUSt — alles transparent.</div>
+  </div>
+</div>
+
+<main>
+
+  <div class="card">
+    <div class="card-title"><span class="step-num">1</span> Deine Daten</div>
+
+    <div class="field">
+      <label for="productname">Was importierst du?</label>
+      <input type="text" id="productname" placeholder="z.B. Hoodie aus Baumwolle, Lederrucksack, Yogamatte..." value="" autocomplete="off" />
+      <div class="field-hint">Mindestens 4 Buchstaben. Die KI erkennt auch Synonyme, Englisch und Fachbegriffe.</div>
+
+      <div class="examples" id="examples">
+        <button type="button" class="example-chip" data-ex="Hoodie aus Baumwolle">Hoodie</button>
+        <button type="button" class="example-chip" data-ex="Lederrucksack">Lederrucksack</button>
+        <button type="button" class="example-chip" data-ex="Sneaker">Sneaker</button>
+        <button type="button" class="example-chip" data-ex="Cap mit Stickerei">Cap</button>
+        <button type="button" class="example-chip" data-ex="Duftkerze">Duftkerze</button>
+      </div>
+
+      <div class="detect-box" id="detect-box">
+        <div class="detect-info">
+          <div class="detect-label" id="detect-label">Erkannt</div>
+          <div class="detect-main" id="detect-main">—</div>
+          <div class="detect-sub" id="detect-sub">—</div>
+        </div>
+        <button class="detect-change" id="detect-change" type="button">Ändern</button>
+      </div>
+
+      <div class="manual-category" id="manual-category">
+        <select id="category">
+          <optgroup label="Bekleidung">
+            <option value="cloth-knit">Bekleidung Baumwolle / gestrickt · 12%</option>
+            <option value="cloth-woven">Bekleidung gewebt · 12%</option>
+            <option value="cloth-synth">Bekleidung Synthetik / Sport · 12%</option>
+            <option value="underwear">Unterwäsche / Tights · 8%</option>
+          </optgroup>
+          <optgroup label="Accessoires">
+            <option value="headwear">Mütze / Cap / Hut · 2,7%</option>
+            <option value="leather-bag">Tasche aus Leder · 3%</option>
+            <option value="syn-bag">Tasche Kunstleder / Textil · 9,3%</option>
+            <option value="backpack">Rucksack / Sporttasche · 2,7%</option>
+            <option value="leather-acc">Gürtel / Wallet Leder · 2,5–3%</option>
+            <option value="textile-acc">Gürtel / Schal Textil · 6,8%</option>
+            <option value="jewelry">Modeschmuck · 4%</option>
+            <option value="sunglasses">Sonnenbrille · 2,9%</option>
+            <option value="watch">Armbanduhr · 4,6%</option>
+          </optgroup>
+          <optgroup label="Schuhe">
+            <option value="sneaker">Sneaker / Turnschuhe · 17%</option>
+            <option value="leather-shoe">Lederschuhe · 8%</option>
+            <option value="plastic-shoe">Flip-Flops / Kunststoff · 17%</option>
+          </optgroup>
+          <optgroup label="Hardware & Packaging">
+            <option value="paper-pack">Papier / Karton / Hangtags · 0%</option>
+            <option value="plastic-pack">Plastikverpackung · 6,5%</option>
+            <option value="woven-label">Gewebte Labels · 6,6%</option>
+            <option value="metal-hw">Metall-Hardware · 2,7–3,2%</option>
+            <option value="zipper">Reißverschluss · 6,6%</option>
+          </optgroup>
+          <optgroup label="Home & Sonstiges">
+            <option value="home-cotton">Haushaltstextil Baumwolle · 12%</option>
+            <option value="plastic-goods">Allg. Kunststoffware · 6,5%</option>
+            <option value="candles">Kerzen · 0%</option>
+            <option value="electronics">Elektronik (ITA-frei) · 0%</option>
+            <option value="other">Andere / unbekannt · 4%</option>
+          </optgroup>
+        </select>
+      </div>
+    </div>
+
+    <div class="row-2">
+      <div class="field">
+        <label for="price" class="label-with-tooltip">
+          FOB-Preis pro Stück
+          <span class="tooltip-icon" data-tooltip="FOB = Free On Board. Der Preis den dein Lieferant verlangt — ab chinesischem Hafen, ohne Versand und Zoll.">?</span>
+        </label>
+        <div class="input-icon" data-icon="$">
+          <input type="number" id="price" value="" step="0.01" min="0" placeholder="8.00" />
+        </div>
+      </div>
+      <div class="field">
+        <label for="qty">Stückzahl</label>
+        <input type="number" id="qty" value="" step="10" min="1" placeholder="200" />
+      </div>
+    </div>
+
+    <details class="advanced">
+      <summary>Erweiterte Einstellungen (optional)</summary>
+      <div class="advanced-inner">
+        <div class="field">
+          <label for="shipping">
+            Versandkosten gesamt
+            <span class="field-optional">optional</span>
+          </label>
+          <div class="input-icon" data-icon="€">
+            <input type="number" id="shipping" step="1" min="0" placeholder="Leer = Schätzung nach Gewicht" />
+          </div>
+          <div class="field-hint">Hast du ein konkretes Angebot vom Spediteur? Hier eintragen für genauere Rechnung.</div>
+        </div>
+        <div class="row-2">
+          <div class="field">
+            <label for="weight">Gewicht pro Stück (kg)</label>
+            <input type="number" id="weight" value="0.5" step="0.01" min="0" />
+            <div class="field-hint">Für Fracht-Schätzung wenn keine Versandkosten eingegeben.</div>
+          </div>
+          <div class="field">
+            <label for="clearance" class="label-with-tooltip">
+              Verzollung (€)
+              <span class="tooltip-icon" data-tooltip="Pauschale die dein Spediteur (DHL, DB Schenker, Kühne+Nagel) für die Zollabwicklung berechnet. Typisch 15–50€.">?</span>
+            </label>
+            <input type="number" id="clearance" value="25" step="1" min="0" />
+            <div class="field-hint">Typisch 15–50€.</div>
+          </div>
+        </div>
+        <div class="field" style="margin-bottom: 0;">
+          <label for="fx">Wechselkurs USD → EUR</label>
+          <input type="number" id="fx" value="0.92" step="0.01" min="0" />
+        </div>
+      </div>
+    </details>
+
+    <button class="primary" id="calc-btn">Echten Preis berechnen →</button>
+  </div>
+
+  <div class="result" id="result">
+    <div class="result-hero">
+      <div class="result-product-name" id="r-productname">—</div>
+      <div class="result-hero-label">Dein echter Preis pro Stück</div>
+      <div class="result-hero-price" id="r-perunit">—</div>
+      <div class="result-hero-sub">statt <span class="strike" id="r-alibaba">—</span> auf Alibaba</div>
+      <div class="markup-pill" id="r-markup">—</div>
+    </div>
+
+    <div class="info-grid">
+      <div class="info-box">
+        <div class="info-box-label">HS-Code (6-stellig)</div>
+        <div class="info-box-value" id="r-hs6">—</div>
+        <div class="info-box-sub">weltweit gültig</div>
+      </div>
+      <div class="info-box">
+        <div class="info-box-label">TARIC-Nummer (EU)</div>
+        <div class="info-box-value" id="r-taric">—</div>
+        <div class="info-box-sub" id="r-desc">—</div>
+      </div>
+    </div>
+
+    <div class="breakdown-card">
+      <h3>Kostenaufschlüsselung · Gesamt</h3>
+      <table>
+        <tr><td>Warenwert (FOB) <span class="mono" style="font-size: 11px; color: var(--mute);" id="r-qty-info">— × —</span></td><td id="r-fob">—</td></tr>
+        <tr><td>Versand / Seefracht</td><td id="r-freight">—</td></tr>
+        <tr><td>Zoll <span class="mono" style="font-size: 11px; color: var(--mute);" id="r-duty-pct">—</span></td><td id="r-duty">—</td></tr>
+        <tr><td>Einfuhrumsatzsteuer (19%)</td><td id="r-vat">—</td></tr>
+        <tr><td>Verzollungsgebühr</td><td id="r-clearance-out">—</td></tr>
+        <tr class="total"><td>Gesamtkosten frei Haus DE</td><td id="r-total">—</td></tr>
+      </table>
+      <div class="info-note">
+        <strong>Wichtig zur EUSt:</strong> Die 19% Einfuhrumsatzsteuer wird auf (Warenwert + Fracht + Zoll) berechnet. Gewerbliche Importeure mit Vorsteuerabzug können sie beim Finanzamt geltend machen.
+      </div>
+    </div>
+  </div>
+
+  <div class="foot">
+    Richtwerte basierend auf <a href="https://taxation-customs.ec.europa.eu/" target="_blank" rel="noopener">TARIC EU 2026</a>. Ersetzt keine verbindliche Zolltarifauskunft.<br>
+    Von <a href="https://instagram.com/stephan.wilske" target="_blank" rel="noopener">@stephan.wilske</a> · T.O.P Studios
+  </div>
+
+</main>
+
+<script>
+  // ============== KATEGORIEN ==============
+  const categories = {
+    'cloth-knit':    { hs6: '6110.20', taric: '6110.20.91.00', duty: 0.12, weight: 0.5, desc: 'Bekleidung gestrickt, Baumwolle', label: 'Bekleidung Baumwolle / gestrickt' },
+    'cloth-woven':   { hs6: '6203.42', taric: '6203.42.51.00', duty: 0.12, weight: 0.5, desc: 'Bekleidung gewebt, Baumwolle', label: 'Bekleidung gewebt' },
+    'cloth-synth':   { hs6: '6109.90', taric: '6109.90.20.10', duty: 0.12, weight: 0.3, desc: 'Bekleidung aus Chemiefasern', label: 'Bekleidung Synthetik' },
+    'underwear':     { hs6: '6115.21', taric: '6115.21.00.00', duty: 0.08, weight: 0.2, desc: 'Feinstrumpfhosen / Unterwäsche', label: 'Unterwäsche / Tights' },
+    'headwear':      { hs6: '6505.00', taric: '6505.00.30.00', duty: 0.027, weight: 0.1, desc: 'Kopfbedeckungen gewirkt', label: 'Mütze / Cap / Hut' },
+    'leather-bag':   { hs6: '4202.21', taric: '4202.21.00.00', duty: 0.03, weight: 0.8, desc: 'Handtaschen aus Leder', label: 'Tasche aus Leder' },
+    'syn-bag':       { hs6: '4202.22', taric: '4202.22.10.00', duty: 0.093, weight: 0.7, desc: 'Handtaschen Kunstleder', label: 'Tasche Kunstleder / Textil' },
+    'backpack':      { hs6: '4202.92', taric: '4202.92.11.00', duty: 0.027, weight: 0.6, desc: 'Rucksäcke / Reisetaschen', label: 'Rucksack / Sporttasche' },
+    'leather-acc':   { hs6: '4203.30', taric: '4203.30.00.00', duty: 0.025, weight: 0.2, desc: 'Accessoires aus Leder', label: 'Gürtel / Wallet Leder' },
+    'textile-acc':   { hs6: '6217.10', taric: '6217.10.00.00', duty: 0.068, weight: 0.15, desc: 'Bekleidungszubehör Textil', label: 'Gürtel / Schal Textil' },
+    'jewelry':       { hs6: '7117.19', taric: '7117.19.00.00', duty: 0.04, weight: 0.03, desc: 'Modeschmuck aus Metall', label: 'Modeschmuck' },
+    'sunglasses':    { hs6: '9004.10', taric: '9004.10.00.00', duty: 0.029, weight: 0.05, desc: 'Sonnenbrillen', label: 'Sonnenbrille' },
+    'watch':         { hs6: '9102.11', taric: '9102.11.00.00', duty: 0.046, weight: 0.1, desc: 'Armbanduhren Quartz', label: 'Armbanduhr' },
+    'sneaker':       { hs6: '6404.11', taric: '6404.11.00.00', duty: 0.17, weight: 0.6, desc: 'Sportschuhe Textil-Oberteil', label: 'Sneaker / Turnschuhe' },
+    'leather-shoe':  { hs6: '6403.99', taric: '6403.99.93.00', duty: 0.08, weight: 0.7, desc: 'Schuhe mit Leder-Oberteil', label: 'Lederschuhe' },
+    'plastic-shoe':  { hs6: '6402.20', taric: '6402.20.00.00', duty: 0.17, weight: 0.15, desc: 'Schuhe aus Kunststoff', label: 'Flip-Flops / Kunststoff-Schuhe' },
+    'paper-pack':    { hs6: '4819.10', taric: '4819.10.00.00', duty: 0, weight: 0.05, desc: 'Verpackung aus Papier/Pappe', label: 'Papier / Karton / Hangtag' },
+    'plastic-pack':  { hs6: '3923.21', taric: '3923.21.00.00', duty: 0.065, weight: 0.01, desc: 'Kunststoff-Verpackung', label: 'Plastikverpackung' },
+    'woven-label':   { hs6: '5807.10', taric: '5807.10.10.00', duty: 0.066, weight: 0.002, desc: 'Gewebte Etiketten', label: 'Gewebte Labels' },
+    'metal-hw':      { hs6: '8308.10', taric: '8308.10.00.00', duty: 0.027, weight: 0.01, desc: 'Verschlüsse aus Metall', label: 'Metall-Hardware' },
+    'zipper':        { hs6: '9607.11', taric: '9607.11.00.00', duty: 0.066, weight: 0.02, desc: 'Reißverschlüsse Metall', label: 'Reißverschluss' },
+    'home-cotton':   { hs6: '6302.60', taric: '6302.60.00.00', duty: 0.12, weight: 0.4, desc: 'Haushaltstextil aus Baumwolle', label: 'Haushaltstextil Baumwolle' },
+    'plastic-goods': { hs6: '3926.90', taric: '3926.90.97.00', duty: 0.065, weight: 0.1, desc: 'Waren aus Kunststoff', label: 'Allg. Kunststoffware' },
+    'candles':       { hs6: '3406.00', taric: '3406.00.00.00', duty: 0, weight: 0.3, desc: 'Kerzen', label: 'Kerze' },
+    'electronics':   { hs6: '8517.62', taric: '8517.62.00.00', duty: 0, weight: 0.3, desc: 'Elektronik (meist ITA-frei)', label: 'Elektronik' },
+    'other':         { hs6: '—',       taric: '—',             duty: 0.04, weight: 0.3, desc: 'Schätzung — HS-Code individuell prüfen', label: 'Unbekannt / sonstige' }
+  };
+
+  // ============== OPTIMIERUNG #2: LOKALE QUICK-MATCH-LISTE ==============
+  // Diese häufigen Begriffe werden lokal erkannt — keine KI nötig.
+  // Spart 30-40% der API-Calls.
+  const quickMatch = [
+    // Bekleidung gestrickt
+    { keys: ['hoodie', 'hoody', 'kapuzenpulli', 'kapuzenpullover'], cat: 'cloth-knit' },
+    { keys: ['sweatshirt', 'sweater', 'pullover', 'pulli'], cat: 'cloth-knit' },
+    { keys: ['t-shirt baumwolle', 'tshirt baumwolle', 'cotton tee', 'basic tee', 'oversized tee'], cat: 'cloth-knit' },
+    { keys: ['t-shirt', 'tshirt', 'tee shirt', 'shirt baumwolle'], cat: 'cloth-knit' },
+    { keys: ['socken', 'socks', 'strümpfe', 'sportsocken'], cat: 'cloth-knit' },
+    { keys: ['jogginghose', 'sweatpants', 'jogger', 'trainingshose'], cat: 'cloth-knit' },
+    { keys: ['tank top', 'tanktop', 'unterhemd'], cat: 'cloth-knit' },
+
+    // Bekleidung gewebt
+    { keys: ['hemd', 'businesshemd', 'oberhemd'], cat: 'cloth-woven' },
+    { keys: ['bluse', 'blouse'], cat: 'cloth-woven' },
+    { keys: ['jeans', 'denim hose'], cat: 'cloth-woven' },
+    { keys: ['chino', 'stoffhose'], cat: 'cloth-woven' },
+    { keys: ['shorts', 'kurze hose'], cat: 'cloth-woven' },
+    { keys: ['kleid', 'dress'], cat: 'cloth-woven' },
+
+    // Bekleidung Synthetik
+    { keys: ['sport shirt', 'sportshirt', 'trikot', 'jersey', 'performance shirt', 'laufshirt'], cat: 'cloth-synth' },
+
+    // Unterwäsche
+    { keys: ['leggings', 'leggins', 'tights'], cat: 'underwear' },
+    { keys: ['boxershorts', 'unterhose', 'briefs'], cat: 'underwear' },
+    { keys: ['sport bh', 'sport-bh', 'sportbra', 'bustier'], cat: 'underwear' },
+
+    // Kopfbedeckung
+    { keys: ['cap', 'basecap', 'baseball cap', 'baseballmütze', 'kappe'], cat: 'headwear' },
+    { keys: ['beanie', 'mütze', 'strickmütze', 'wollmütze'], cat: 'headwear' },
+    { keys: ['bucket hat', 'fischerhut', 'sonnenhut'], cat: 'headwear' },
+
+    // Taschen Leder
+    { keys: ['ledertasche', 'leder handtasche', 'lederrucksack'], cat: 'leather-bag' },
+
+    // Taschen Kunstleder/Textil
+    { keys: ['handtasche', 'shopper', 'umhängetasche', 'crossbody', 'clutch'], cat: 'syn-bag' },
+
+    // Rucksack
+    { keys: ['rucksack', 'backpack', 'daypack'], cat: 'backpack' },
+    { keys: ['sporttasche', 'duffel', 'reisetasche', 'weekender', 'gym bag'], cat: 'backpack' },
+
+    // Leder-Accessoires
+    { keys: ['ledergürtel', 'leather belt'], cat: 'leather-acc' },
+    { keys: ['wallet', 'geldbörse', 'portemonnaie', 'brieftasche'], cat: 'leather-acc' },
+
+    // Textile Accessoires
+    { keys: ['gürtel', 'belt', 'schal', 'scarf'], cat: 'textile-acc' },
+
+    // Modeschmuck
+    { keys: ['kette', 'armband', 'ring schmuck', 'ohrring', 'modeschmuck'], cat: 'jewelry' },
+
+    // Brillen / Uhren
+    { keys: ['sonnenbrille', 'sunglasses'], cat: 'sunglasses' },
+    { keys: ['armbanduhr', 'watch', 'uhr'], cat: 'watch' },
+
+    // Schuhe
+    { keys: ['sneaker', 'turnschuh', 'sportschuh', 'laufschuh', 'running shoe'], cat: 'sneaker' },
+    { keys: ['lederschuh', 'business schuh', 'anzugschuh'], cat: 'leather-shoe' },
+    { keys: ['flip flop', 'flipflop', 'badelatsche'], cat: 'plastic-shoe' },
+
+    // Hardware / Packaging
+    { keys: ['woven label', 'gewebtes label', 'gewebte label', 'weblabel'], cat: 'woven-label' },
+    { keys: ['hangtag', 'hang tag', 'pappanhänger'], cat: 'paper-pack' },
+    { keys: ['versandkarton', 'faltschachtel', 'umkarton', 'kartonverpackung'], cat: 'paper-pack' },
+    { keys: ['polybag', 'versandbeutel'], cat: 'plastic-pack' },
+    { keys: ['reißverschluss', 'zipper'], cat: 'zipper' },
+    { keys: ['knopf metall', 'metallknopf', 'metallknöpfe'], cat: 'metal-hw' },
+    { keys: ['schnalle', 'buckle'], cat: 'metal-hw' },
+
+    // Home
+    { keys: ['handtuch', 'badetuch', 'duschtuch'], cat: 'home-cotton' },
+    { keys: ['decke', 'plaid', 'blanket'], cat: 'home-cotton' },
+    { keys: ['kissenbezug', 'pillowcase'], cat: 'home-cotton' },
+
+    // Sonstiges
+    { keys: ['handyhülle', 'phone case', 'iphone case'], cat: 'plastic-goods' },
+    { keys: ['yogamatte', 'yoga mat', 'fitnessmatte'], cat: 'plastic-goods' },
+    { keys: ['regenschirm', 'umbrella'], cat: 'plastic-goods' },
+    { keys: ['duftkerze', 'kerze', 'candle'], cat: 'candles' },
+    { keys: ['kopfhörer', 'earphones', 'headphones', 'earbuds', 'airpods'], cat: 'electronics' },
+    { keys: ['powerbank', 'ladekabel', 'usb kabel'], cat: 'electronics' }
+  ];
+
+  function quickDetect(productName) {
+    const q = productName.toLowerCase().trim();
+    if (q.length < 4) return null;
+    for (const entry of quickMatch) {
+      for (const k of entry.keys) {
+        if (q.includes(k)) {
+          return { key: entry.cat, confidence: 'high', reason: 'Lokal erkannt', source: 'quick' };
+        }
+      }
+    }
+    return null;
+  }
+
+  // ============== OPTIMIERUNG #1: BROWSER-CACHE ==============
+  // Speichert Erkennungen im Browser. Tippt der User später nochmal das gleiche → Cache.
+  const CACHE_KEY = 'alibaba-rechner-cache-v1';
+  const CACHE_MAX_AGE = 7 * 24 * 60 * 60 * 1000; // 7 Tage
+
+  function getCache() {
+    try {
+      const raw = localStorage.getItem(CACHE_KEY);
+      if (!raw) return {};
+      const parsed = JSON.parse(raw);
+      // Alte Einträge entfernen
+      const now = Date.now();
+      const fresh = {};
+      Object.keys(parsed).forEach(k => {
+        if (parsed[k].t && now - parsed[k].t < CACHE_MAX_AGE) {
+          fresh[k] = parsed[k];
+        }
+      });
+      return fresh;
+    } catch { return {}; }
+  }
+  function setCache(key, value) {
+    try {
+      const cache = getCache();
+      cache[key] = { v: value, t: Date.now() };
+      // Maximal 100 Einträge
+      const keys = Object.keys(cache);
+      if (keys.length > 100) {
+        keys.slice(0, keys.length - 100).forEach(k => delete cache[k]);
+      }
+      localStorage.setItem(CACHE_KEY, JSON.stringify(cache));
+    } catch {}
+  }
+  function getFromCache(productName) {
+    const cache = getCache();
+    const key = productName.toLowerCase().trim();
+    return cache[key]?.v || null;
+  }
+
+  // ============== ERKENNUNG: KOMBINIERT QUICK + CACHE + KI ==============
+  async function detectCategory(productName) {
+    const trimmed = productName.trim();
+
+    // 1. Quick-Match (lokal, instant, kostet nichts)
+    const quick = quickDetect(trimmed);
+    if (quick) return quick;
+
+    // 2. Cache-Hit (lokal, kostet nichts)
+    const cached = getFromCache(trimmed);
+    if (cached) return { ...cached, source: 'cache' };
+
+    // 3. KI-Call (kostet Tokens)
+    try {
+      const response = await fetch('/api/detect', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ productName: trimmed })
+      });
+
+      if (response.status === 429) {
+        const data = await response.json();
+        return { error: 'rate-limit', retryAfter: data.retryAfter };
+      }
+      if (!response.ok) throw new Error('API Error: ' + response.status);
+
+      const parsed = await response.json();
+      if (parsed.key && categories[parsed.key]) {
+        // In Cache speichern
+        setCache(trimmed, parsed);
+        return { ...parsed, source: 'ai' };
+      }
+      return { key: 'other', confidence: 'low', reason: 'Konnte nicht eindeutig zuordnen', source: 'ai' };
+    } catch (err) {
+      console.error('Detection error:', err);
+      return { error: 'network' };
+    }
+  }
+
+  // ============== UI LOGIC ==============
+  const productNameEl = document.getElementById('productname');
+  const detectBox = document.getElementById('detect-box');
+  const detectLabel = document.getElementById('detect-label');
+  const detectMain = document.getElementById('detect-main');
+  const detectSub = document.getElementById('detect-sub');
+  const detectChange = document.getElementById('detect-change');
+  const manualCat = document.getElementById('manual-category');
+  const categoryEl = document.getElementById('category');
+  const weightEl = document.getElementById('weight');
+  const calcBtn = document.getElementById('calc-btn');
+  const resultEl = document.getElementById('result');
+
+  let userOverridden = false;
+  let userChangedWeight = false;
+  let detectTimeout = null;
+  let detectionInFlight = false;
+
+  weightEl.addEventListener('input', () => { userChangedWeight = true; });
+
+  // Example-Chips füllen das Feld
+  document.querySelectorAll('.example-chip').forEach(chip => {
+    chip.addEventListener('click', () => {
+      productNameEl.value = chip.dataset.ex;
+      productNameEl.dispatchEvent(new Event('input'));
+      productNameEl.focus();
+    });
+  });
+
+  function showLoading() {
+    detectBox.classList.remove('detected', 'unknown', 'cached', 'error');
+    detectBox.classList.add('loading', 'active');
+    detectLabel.innerHTML = '<span class="spinner"></span> KI analysiert';
+    detectMain.textContent = '...';
+    detectSub.textContent = 'einen Moment';
+  }
+
+  function showResult(result) {
+    if (!result || result.error === 'network') {
+      detectBox.classList.remove('detected', 'unknown', 'loading', 'cached');
+      detectBox.classList.add('error', 'active');
+      detectLabel.textContent = '⚠ Verbindungsfehler';
+      detectMain.textContent = 'Bitte manuell wählen';
+      detectSub.textContent = 'auf „Ändern" klicken';
+      categoryEl.value = 'other';
+      return;
+    }
+    if (result.error === 'rate-limit') {
+      detectBox.classList.remove('detected', 'unknown', 'loading', 'cached');
+      detectBox.classList.add('error', 'active');
+      detectLabel.textContent = '⏱ Zu viele Anfragen';
+      detectMain.textContent = 'Bitte kurz warten';
+      detectSub.textContent = 'oder manuell wählen';
+      categoryEl.value = 'other';
+      return;
+    }
+    if (!result.key || !categories[result.key]) {
+      showUnknown();
+      return;
+    }
+    const cat = categories[result.key];
+    categoryEl.value = result.key;
+    detectBox.classList.remove('loading', 'unknown', 'error');
+
+    // Verschiedene Quellen markieren (nur intern unterschiedlich, User merkt's nicht großartig)
+    if (result.source === 'cache') {
+      detectBox.classList.remove('detected');
+      detectBox.classList.add('cached', 'active');
+      detectLabel.textContent = '✓ Erkannt (gespeichert)';
+    } else {
+      detectBox.classList.remove('cached');
+      detectBox.classList.add('detected', 'active');
+      const confLabel = result.confidence === 'high' ? '✓ Erkannt' : '~ Wahrscheinlich';
+      detectLabel.textContent = confLabel;
+    }
+    detectMain.textContent = cat.label;
+    detectSub.textContent = 'HS ' + cat.hs6 + ' · ' + (Math.round(cat.duty * 1000) / 10) + '% Zoll';
+    if (!userChangedWeight) weightEl.value = cat.weight;
+  }
+
+  function showUnknown() {
+    categoryEl.value = 'other';
+    detectBox.classList.remove('detected', 'loading', 'cached', 'error');
+    detectBox.classList.add('unknown', 'active');
+    detectLabel.textContent = '? Nicht eindeutig';
+    detectMain.textContent = 'Kategorie manuell wählen';
+    detectSub.textContent = '4% Pauschalschätzung · „Ändern" klicken';
+  }
+
+  async function runDetection() {
+    if (userOverridden) return;
+    const name = productNameEl.value.trim();
+
+    // OPTIMIERUNG #3: Mindestlänge 4 Zeichen
+    if (name.length < 4) {
+      detectBox.classList.remove('active');
+      return;
+    }
+
+    // Quick-Match prüfen — wenn Treffer: instant zeigen, kein Loading
+    const quick = quickDetect(name);
+    if (quick) {
+      showResult(quick);
+      return;
+    }
+
+    // Cache prüfen — instant
+    const cached = getFromCache(name);
+    if (cached) {
+      showResult({ ...cached, source: 'cache' });
+      return;
+    }
+
+    // Sonst: KI-Call mit Loading
+    detectionInFlight = true;
+    showLoading();
+    const result = await detectCategory(name);
+    detectionInFlight = false;
+    if (name === productNameEl.value.trim() && !userOverridden) {
+      showResult(result);
+      if (resultEl.classList.contains('active')) calculate();
+    }
+  }
+
+  productNameEl.addEventListener('input', () => {
+    userOverridden = false;
+    manualCat.classList.remove('active');
+    detectChange.textContent = 'Ändern';
+    if (detectTimeout) clearTimeout(detectTimeout);
+    const name = productNameEl.value.trim();
+    if (name.length < 4) {
+      detectBox.classList.remove('active');
+      return;
+    }
+    // OPTIMIERUNG #4: 1000ms Debounce
+    detectTimeout = setTimeout(runDetection, 1000);
+  });
+
+  detectChange.addEventListener('click', () => {
+    const isOpen = manualCat.classList.toggle('active');
+    detectChange.textContent = isOpen ? 'Fertig' : 'Ändern';
+  });
+
+  categoryEl.addEventListener('change', () => {
+    userOverridden = true;
+    const cat = categories[categoryEl.value];
+    detectBox.classList.remove('unknown', 'loading', 'cached', 'error');
+    detectBox.classList.add('detected', 'active');
+    detectLabel.textContent = '● Manuell gewählt';
+    detectMain.textContent = cat.label;
+    detectSub.textContent = 'HS ' + cat.hs6 + ' · ' + (Math.round(cat.duty * 1000) / 10) + '% Zoll';
+    if (!userChangedWeight) weightEl.value = cat.weight;
+    if (resultEl.classList.contains('active')) calculate();
+  });
+
+  // ============== BERECHNUNG ==============
+  const VAT_RATE = 0.19;
+  const FREIGHT_PER_KG = 1.20;
+  const fmt = (n) => new Intl.NumberFormat('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n);
+
+  function calculate() {
+    const productName = productNameEl.value.trim() || 'Dein Produkt';
+    const catKey = categoryEl.value;
+    const priceUsd = parseFloat(document.getElementById('price').value) || 0;
+    const qty = parseInt(document.getElementById('qty').value) || 0;
+    const shippingEur = parseFloat(document.getElementById('shipping').value) || 0;
+    const weight = parseFloat(weightEl.value) || 0;
+    const clearance = parseFloat(document.getElementById('clearance').value) || 0;
+    const fx = parseFloat(document.getElementById('fx').value) || 0.92;
+
+    if (priceUsd <= 0 || qty <= 0) {
+      alert('Bitte FOB-Preis und Stückzahl eingeben.');
+      document.getElementById(priceUsd <= 0 ? 'price' : 'qty').focus();
+      return;
+    }
+    if (productNameEl.value.trim().length < 4) {
+      alert('Bitte gib zuerst dein Produkt ein (mindestens 4 Buchstaben).');
+      productNameEl.focus();
+      return;
+    }
+
+    const cat = categories[catKey];
+    const fobEur = priceUsd * qty * fx;
+    const freight = shippingEur > 0 ? shippingEur : (weight * qty * FREIGHT_PER_KG);
+    const duty = (fobEur + freight) * cat.duty;
+    const vat = (fobEur + freight + duty) * VAT_RATE;
+    const total = fobEur + freight + duty + vat + clearance;
+    const perUnit = total / qty;
+    const alibabaPerUnit = priceUsd * fx;
+    const markup = ((perUnit / alibabaPerUnit) - 1) * 100;
+
+    document.getElementById('r-productname').textContent = productName;
+    document.getElementById('r-perunit').textContent = fmt(perUnit) + ' €';
+    document.getElementById('r-alibaba').textContent = fmt(alibabaPerUnit) + ' €';
+    document.getElementById('r-markup').textContent = '+' + Math.round(markup) + '% Aufschlag';
+    document.getElementById('r-hs6').textContent = cat.hs6;
+    document.getElementById('r-taric').textContent = cat.taric;
+    document.getElementById('r-desc').textContent = cat.desc;
+    document.getElementById('r-qty-info').textContent = qty + ' × ' + fmt(alibabaPerUnit) + ' €';
+    document.getElementById('r-fob').textContent = fmt(fobEur) + ' €';
+    document.getElementById('r-freight').textContent = fmt(freight) + ' €';
+    document.getElementById('r-duty').textContent = fmt(duty) + ' €';
+    document.getElementById('r-duty-pct').textContent = '(' + (Math.round(cat.duty * 1000) / 10) + '%)';
+    document.getElementById('r-vat').textContent = fmt(vat) + ' €';
+    document.getElementById('r-clearance-out').textContent = fmt(clearance) + ' €';
+    document.getElementById('r-total').textContent = fmt(total) + ' €';
+
+    resultEl.classList.add('active');
+    setTimeout(() => resultEl.scrollIntoView({ behavior: 'smooth', block: 'start' }), 100);
+  }
+
+  calcBtn.addEventListener('click', async () => {
+    if (detectionInFlight) {
+      calcBtn.disabled = true;
+      calcBtn.textContent = 'KI analysiert noch...';
+      let tries = 0;
+      while (detectionInFlight && tries < 30) {
+        await new Promise(r => setTimeout(r, 100));
+        tries++;
+      }
+      calcBtn.disabled = false;
+      calcBtn.textContent = 'Echten Preis berechnen →';
+    }
+    calculate();
+  });
+
+  ['productname', 'price', 'qty', 'shipping', 'weight', 'clearance', 'fx'].forEach(id => {
+    document.getElementById(id).addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') calcBtn.click();
+    });
+  });
+
+  productNameEl.addEventListener('input', () => {
+    if (resultEl.classList.contains('active')) {
+      document.getElementById('r-productname').textContent = productNameEl.value.trim() || 'Dein Produkt';
+    }
+  });
+</script>
+
+</body>
+</html>
